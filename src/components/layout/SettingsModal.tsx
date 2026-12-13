@@ -130,7 +130,7 @@ function SettingsModalBody({
 
           <button
             type="submit"
-            className="min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-[0.98] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 active:scale-[0.98] transition cursor-pointer"
           >
             <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             Save Settings

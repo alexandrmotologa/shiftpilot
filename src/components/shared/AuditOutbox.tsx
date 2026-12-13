@@ -178,12 +178,12 @@ export function AuditOutbox() {
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://hooks.example.com/shiftpilot"
-              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-[#090d1a] px-3 text-xs text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              className="min-h-[44px] w-full rounded-lg border border-slate-500 bg-[#090d1a] px-3 text-xs text-slate-100 placeholder:text-slate-400"
             />
             <button
               type="submit"
               disabled={dispatching}
-              className="min-h-[44px] whitespace-nowrap flex-shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-[0.98] transition disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              className="min-h-[44px] whitespace-nowrap flex-shrink-0 rounded-lg border border-emerald-400/50 bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
             >
               {dispatching ? "Sending..." : "Dispatch Webhook"}
             </button>

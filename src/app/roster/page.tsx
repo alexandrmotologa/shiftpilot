@@ -7,7 +7,7 @@ import { buildPayrollCsv, buildPayrollSummaries } from "@/lib/domain/payroll-csv
 import { buildShiftIcs } from "@/lib/domain/roster-ics";
 import { useShiftStore } from "@/lib/storage/store";
 import { ShiftSlot, TEAM_NAMES } from "@/lib/storage/types";
-import { formatUtcClock, triggerTextDownload } from "@/lib/utils/download";
+import { formatUtcClock, formatUtcDateShort, triggerTextDownload } from "@/lib/utils/download";
 
 export default function RosterPage() {
   const { state } = useShiftStore();
@@ -123,7 +123,7 @@ export default function RosterPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-[0.98] transition cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 active:scale-[0.98] transition cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             Print A4 Sheet
@@ -221,7 +221,7 @@ export default function RosterPage() {
                                       type="button"
                                       onClick={() => handleExportSingleIcs(shift)}
                                       title="Download .ICS for this shift"
-                                      aria-label={`Download ICS for ${shift.shiftLabel}`}
+                                      aria-label={`Download ICS for ${shift.shiftLabel} (${formatUtcDateShort(shift.startIso)} ${formatUtcClock(shift.startIso)})`}
                                       className="no-print rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer flex-shrink-0"
                                     >
                                       <Download className="h-3.5 w-3.5" />
@@ -336,7 +336,7 @@ export default function RosterPage() {
                             <button
                               type="button"
                               onClick={() => handleExportSingleIcs(shift)}
-                              aria-label={`Download ICS for ${shift.shiftLabel}`}
+                              aria-label={`Download ICS for ${shift.shiftLabel} mobile (${formatUtcDateShort(shift.startIso)} ${formatUtcClock(shift.startIso)})`}
                               className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-slate-700 bg-[#0e1223] text-slate-300 hover:text-white cursor-pointer"
                             >
                               <Download className="h-3.5 w-3.5" />

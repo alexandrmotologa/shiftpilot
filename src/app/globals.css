@@ -32,6 +32,23 @@ pre {
   color: #f8fafc;
 }
 
+/* WCAG 2.4.7 Focus Visible & 1.4.11 Non-text Contrast for form fields */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #34d399 !important;
+  outline-offset: 2px !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: #64748b;
+}
+
 /* Custom subtle scrollbars matching the dark slate cockpit */
 ::-webkit-scrollbar {
   width: 8px;

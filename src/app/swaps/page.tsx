@@ -339,7 +339,7 @@ function SwapsWorkspaceContent() {
             <button
               type="submit"
               disabled={parsing}
-              className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-[0.98] transition cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
             >
               {parsing ? (
                 <ActionLoader label="Parsing RO/EN message..." />
@@ -621,9 +621,10 @@ function SwapsWorkspaceContent() {
                                 candidate.operator.fullName
                               )
                             }
-                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-[0.98] transition cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
                           >
                             Confirm Assignment &amp; Dispatch
+                            <span className="sr-only"> for {candidate.operator.fullName}</span>
                           </button>
                         </div>
                       </li>

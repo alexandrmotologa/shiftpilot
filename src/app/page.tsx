@@ -84,7 +84,7 @@ export default function CommandCenterPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/swaps"
-            className="min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-[0.98] transition"
+            className="min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 active:scale-[0.98] transition"
           >
             Handle Call-Out / Swap
           </Link>
@@ -188,9 +188,12 @@ export default function CommandCenterPage() {
 
                   <Link
                     href={`/swaps?shiftId=${encodeURIComponent(shift.id)}`}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-600/20 px-3.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-600 hover:text-white active:scale-[0.98] transition"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-700/25 px-3.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-700 hover:text-white active:scale-[0.98] transition"
                   >
                     Rank Replacements
+                    <span className="sr-only">
+                      {" "}for {shift.shiftLabel} ({formatUtcRange(shift.startIso, shift.endIso)})
+                    </span>
                   </Link>
                 </li>
               ))}
