@@ -8,6 +8,7 @@ import {
   applyEscalateShift,
   applyRecordOutboxMessage,
   applyReportCallout,
+  applyRestoreShiftCoverage,
   applySplitShift,
   applyUpdateOperator,
   applyUpdatePolicy,
@@ -55,6 +56,10 @@ interface ShiftStoreContextValue {
   updateOperator: (operator: Operator) => Promise<void>;
   updatePolicy: (policy: LaborPolicy) => Promise<void>;
   recordOutboxMessage: (message: OutboxMessage) => Promise<void>;
+  restoreShiftCoverage: (input: {
+    shiftId: string;
+    managerName: string;
+  }) => Promise<void>;
   restoreSeedWorkspace: () => Promise<void>;
 }
 
@@ -274,6 +279,16 @@ export function ShiftStoreProvider({ children }: { children: React.ReactNode }) 
     [runMutation]
   );
 
+  const restoreShiftCoverage = useCallback(
+    async (input: { shiftId: string; managerName: string }) => {
+      await runMutation(
+        (prev) => applyRestoreShiftCoverage(prev, input),
+        { type: "restore_shift_coverage", ...input }
+      );
+    },
+    [runMutation]
+  );
+
   const restoreSeedWorkspace = useCallback(async () => {
     await runMutation(() => createSeedState(), { type: "reset_workspace" });
   }, [runMutation]);
@@ -295,6 +310,7 @@ export function ShiftStoreProvider({ children }: { children: React.ReactNode }) 
         updateOperator,
         updatePolicy,
         recordOutboxMessage,
+        restoreShiftCoverage,
         restoreSeedWorkspace,
       }}
     >

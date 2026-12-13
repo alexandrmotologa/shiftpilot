@@ -22,11 +22,11 @@ Loads the workspace state (`operators`, `shifts`, `policy`, `auditLog`, `outbox`
 
 ## `POST /api/workspace`
 
-Applies an atomic workspace mutation (`assign_replacement`, `report_callout`, `split_shift`, `escalate_shift`, `create_operator`, `update_operator`, `update_policy`, `reset_workspace`) validated by Zod.
+Applies an atomic workspace mutation (`assign_replacement`, `report_callout`, `split_shift`, `escalate_shift`, `restore_shift_coverage`, `create_operator`, `update_operator`, `update_policy`, `reset_workspace`) validated by Zod.
 
 ## `POST /api/ai/parse-callout`
 
-Parses a natural-language call-out or swap message (maximum 1,000 characters) in Romanian or English and returns the matched shift slot, extracted reason, intent (`callout` or `swap`), confidence, and parser source (`gemini`, `openai`, `anthropic`, or `deterministic`).
+Parses a natural-language call-out or swap message (maximum 1,000 characters) in Romanian or English and returns the matched shift slot, extracted reason, intent (`callout` or `swap`), confidence, parser source (`gemini`, `openai`, `anthropic`, or `deterministic`), and an optional `fallbackReason` when an external LLM provider falls back to the deterministic engine.
 
 **Request Body**
 ```json

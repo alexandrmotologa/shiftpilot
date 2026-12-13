@@ -57,6 +57,11 @@ const MutationSchema = z.discriminatedUnion("type", [
     message: OutboxMessageSchema,
   }),
   z.object({
+    type: z.literal("restore_shift_coverage"),
+    shiftId: z.string().min(1).max(80),
+    managerName: z.string().min(1).max(120),
+  }),
+  z.object({
     type: z.literal("reset_workspace"),
   }),
 ]);

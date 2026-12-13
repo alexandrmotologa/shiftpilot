@@ -144,17 +144,19 @@ export async function parseCallOutWithAi(params: {
   referenceDate?: Date;
   aiConfig: ResolvedAiConfig;
 }): Promise<ParsedCallOut> {
-  const deterministicFallback = () =>
-    parseCallOutDeterministic({
+  const deterministicFallback = (fallbackReason: string | null = null): ParsedCallOut => ({
+    ...parseCallOutDeterministic({
       text: params.text,
       operators: params.operators,
       shifts: params.shifts,
       weekStartIso: params.weekStartIso,
       referenceDate: params.referenceDate,
-    });
+    }),
+    fallbackReason,
+  });
 
   if (params.aiConfig.provider === "deterministic" || !params.aiConfig.apiKey) {
-    return deterministicFallback();
+    return deterministicFallback(null);
   }
 
   const prompt = buildPrompt({
@@ -177,26 +179,36 @@ export async function parseCallOutWithAi(params: {
     const parsed = ParsedCallOutSchema.safeParse({
       ...(typeof rawJson === "object" && rawJson !== null ? rawJson : {}),
       source: params.aiConfig.provider,
+      fallbackReason: null,
     });
 
     if (!parsed.success) {
-      return deterministicFallback();
+      return deterministicFallback(
+        `Model output from ${params.aiConfig.provider} did not match schema; deterministic RO/EN parser used.`
+      );
     }
 
     // Ensure returned shiftId and operatorId actually exist in the active workspace
+    const fallbackShiftId = deterministicFallback().shiftId;
+    const fallbackOpId = deterministicFallback().operatorId;
     const validShift = params.shifts.some((s) => s.id === parsed.data.shiftId)
       ? parsed.data.shiftId
-      : deterministicFallback().shiftId;
+      : fallbackShiftId;
     const validOp = params.operators.some((o) => o.id === parsed.data.operatorId)
       ? parsed.data.operatorId
-      : deterministicFallback().operatorId;
+      : fallbackOpId;
 
     return {
       ...parsed.data,
       shiftId: validShift,
       operatorId: validOp,
+      fallbackReason: null,
     };
-  } catch {
-    return deterministicFallback();
+  } catch (error) {
+    const reasonDetail =
+      error instanceof Error ? error.message.slice(0, 80) : "request failed";
+    return deterministicFallback(
+      `External ${params.aiConfig.provider} parser unavailable (${reasonDetail}); deterministic RO/EN parser used.`
+    );
   }
 }

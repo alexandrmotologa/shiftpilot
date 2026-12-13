@@ -5,6 +5,7 @@ import {
   applyEscalateShift,
   applyRecordOutboxMessage,
   applyReportCallout,
+  applyRestoreShiftCoverage,
   applySplitShift,
   applyUpdateOperator,
   applyUpdatePolicy,
@@ -400,6 +401,11 @@ export type WorkspaceMutationPayload =
       message: OutboxMessage;
     }
   | {
+      type: "restore_shift_coverage";
+      shiftId: string;
+      managerName: string;
+    }
+  | {
       type: "reset_workspace";
     };
 
@@ -435,6 +441,9 @@ export async function applySupabaseMutation(
       break;
     case "record_outbox":
       next = applyRecordOutboxMessage(current, mutation.message);
+      break;
+    case "restore_shift_coverage":
+      next = applyRestoreShiftCoverage(current, mutation);
       break;
     case "reset_workspace":
       next = createSeedState();

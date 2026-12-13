@@ -199,6 +199,19 @@ export function parseCallOutDeterministic(params: {
   );
 
   const weekStartMs = Date.parse(params.weekStartIso);
+  const operatorHasShiftOnDayOffset =
+    matchedOperator !== null &&
+    dayOffset !== null &&
+    params.shifts.some((shift) => {
+      const sOffset = Math.round(
+        (Date.parse(shift.startIso) - weekStartMs) / (24 * 3600 * 1000)
+      );
+      return (
+        sOffset === dayOffset &&
+        (shift.assignedOperatorId === matchedOperator.id ||
+          shift.previousOperatorId === matchedOperator.id)
+      );
+    });
 
   let bestShift: ShiftSlot | null = null;
   let bestScore = -1;
@@ -214,18 +227,18 @@ export function parseCallOutDeterministic(params: {
         shift.assignedOperatorId === matchedOperator.id ||
         shift.previousOperatorId === matchedOperator.id
       ) {
-        score += 6;
+        score += 7;
       } else if (shift.team === matchedOperator.team) {
         score += 1;
       }
     }
 
     if (dayOffset !== null && shiftDayOffset === dayOffset) {
-      score += 4;
+      score += operatorHasShiftOnDayOffset || !matchedOperator ? 4 : 2;
     }
 
     if (shiftTypeGuess !== null && shift.shiftType === shiftTypeGuess) {
-      score += 3;
+      score += 4;
     }
 
     if (shift.status === "uncovered" || shift.status === "swap_requested") {
@@ -254,5 +267,6 @@ export function parseCallOutDeterministic(params: {
     confidence: Math.round(confidence * 100) / 100,
     detectedLanguage,
     source: "deterministic",
+    fallbackReason: null,
   };
 }

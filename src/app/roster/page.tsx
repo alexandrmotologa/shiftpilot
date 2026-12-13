@@ -3,7 +3,7 @@
 import { Calendar, Download, FileSpreadsheet, Printer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { buildPayrollCsv } from "@/lib/domain/payroll-csv";
+import { buildPayrollCsv, buildPayrollSummaries } from "@/lib/domain/payroll-csv";
 import { buildShiftIcs } from "@/lib/domain/roster-ics";
 import { useShiftStore } from "@/lib/storage/store";
 import { ShiftSlot, TEAM_NAMES } from "@/lib/storage/types";
@@ -17,6 +17,11 @@ export default function RosterPage() {
     () => new Map(state.operators.map((op) => [op.id, op])),
     [state.operators]
   );
+
+  const overtimeByOperatorId = useMemo(() => {
+    const summaries = buildPayrollSummaries(state.operators, state.shifts, state.policy);
+    return new Map(summaries.map((s) => [s.operator.id, s.overtimeHours]));
+  }, [state.operators, state.shifts, state.policy]);
 
   const weekDays = useMemo(() => {
     const startMs = Date.parse(state.weekStartIso);
@@ -140,11 +145,11 @@ export default function RosterPage() {
       {/* Desktop 7-Day Timeline Table */}
       <div className="hidden md:block rounded-2xl border border-white/[0.08] bg-[#0e1223] p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] print-surface">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] border-collapse text-left">
+          <table className="w-full min-w-[960px] table-fixed border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-800 text-xs font-semibold text-slate-300">
                 {weekDays.map((day) => (
-                  <th key={day.isoDate} className="w-1/7 px-2.5 py-3 align-top">
+                  <th key={day.isoDate} className="w-[14.285%] px-2.5 py-3 align-top">
                     <div className="text-white print:text-slate-900">{day.label}</div>
                     <div className="font-mono text-[11px] font-normal text-slate-400">
                       {day.isoDate}
@@ -164,6 +169,9 @@ export default function RosterPage() {
                           const op = shift.assignedOperatorId
                             ? operatorsById.get(shift.assignedOperatorId)
                             : null;
+                          const opOvertimeHours = op
+                            ? overtimeByOperatorId.get(op.id) ?? 0
+                            : 0;
                           const isOpen =
                             shift.status === "uncovered" ||
                             shift.status === "swap_requested" ||
@@ -186,9 +194,12 @@ export default function RosterPage() {
                                 <span className="font-mono text-[11px] font-semibold text-slate-300 tabular-nums print:text-slate-800">
                                   {formatUtcClock(shift.startIso)}-{formatUtcClock(shift.endIso)}
                                 </span>
-                                {shift.overtimeCostDeltaEur > 0 && (
-                                  <span className="rounded bg-amber-500/20 px-1 py-0.5 font-mono text-[10px] text-amber-300">
-                                    OT +{shift.overtimeCostDeltaEur.toFixed(0)}€
+                                {op && opOvertimeHours > 0 && (
+                                  <span
+                                    title={`Operator has ${opOvertimeHours.toFixed(1)}h weekly overtime`}
+                                    className="rounded bg-amber-500/20 px-1 py-0.5 font-mono text-[10px] text-amber-300 whitespace-nowrap flex-shrink-0"
+                                  >
+                                    OT {opOvertimeHours.toFixed(0)}h
                                   </span>
                                 )}
                               </div>
@@ -211,7 +222,7 @@ export default function RosterPage() {
                                       onClick={() => handleExportSingleIcs(shift)}
                                       title="Download .ICS for this shift"
                                       aria-label={`Download ICS for ${shift.shiftLabel}`}
-                                      className="no-print rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+                                      className="no-print rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer flex-shrink-0"
                                     >
                                       <Download className="h-3.5 w-3.5" />
                                     </button>
@@ -221,7 +232,13 @@ export default function RosterPage() {
                                     href={`/swaps?shiftId=${encodeURIComponent(shift.id)}`}
                                     className="no-print inline-block font-semibold text-red-300 hover:underline"
                                   >
-                                    {isOpen ? "Fill Slot" : "Unassigned"}
+                                    {shift.status === "swap_requested"
+                                      ? "Review Swap"
+                                      : shift.status === "escalated"
+                                      ? "Escalated"
+                                      : isOpen
+                                      ? "Fill Slot"
+                                      : "Unassigned"}
                                   </Link>
                                 )}
                               </div>
@@ -256,29 +273,79 @@ export default function RosterPage() {
                   const op = shift.assignedOperatorId
                     ? operatorsById.get(shift.assignedOperatorId)
                     : null;
+                  const opOvertimeHours = op ? overtimeByOperatorId.get(op.id) ?? 0 : 0;
                   return (
                     <div
                       key={shift.id}
-                      className="rounded-xl border border-slate-800 bg-[#090d1a] p-3 space-y-2"
+                      className={`rounded-xl border p-3 space-y-2 ${
+                        shift.status === "uncovered"
+                          ? "border-red-500/40 bg-red-500/10"
+                          : shift.status === "swap_requested"
+                          ? "border-amber-500/40 bg-amber-500/10"
+                          : shift.status === "escalated"
+                          ? "border-sky-500/40 bg-sky-500/10"
+                          : "border-slate-800 bg-[#090d1a]"
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-white">
-                          {shift.shiftLabel}
-                        </span>
-                        <span className="font-mono text-xs text-slate-300 tabular-nums">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`whitespace-nowrap flex-shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                              shift.status === "covered"
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : shift.status === "swap_requested"
+                                ? "bg-amber-500/20 text-amber-300"
+                                : shift.status === "escalated"
+                                ? "bg-sky-500/20 text-sky-300"
+                                : "bg-red-500/20 text-red-300"
+                            }`}
+                          >
+                            {shift.status === "covered"
+                              ? "Covered"
+                              : shift.status === "swap_requested"
+                              ? "Swap"
+                              : shift.status === "escalated"
+                              ? "Escalated"
+                              : "Uncovered"}
+                          </span>
+                          <span className="text-sm font-medium text-white truncate">
+                            {shift.shiftLabel}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs text-slate-300 tabular-nums flex-shrink-0">
                           {formatUtcClock(shift.startIso)}-{formatUtcClock(shift.endIso)}
                         </span>
                       </div>
+
+                      {shift.calloutReason && (
+                        <p className="text-xs text-slate-300">{shift.calloutReason}</p>
+                      )}
+
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs text-slate-400">{shift.team}</span>
                         {op ? (
-                          <span className="text-xs font-medium text-emerald-300">
-                            {op.fullName}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {opOvertimeHours > 0 && (
+                              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                                OT {opOvertimeHours.toFixed(0)}h
+                              </span>
+                            )}
+                            <span className="text-xs font-medium text-emerald-300">
+                              {op.fullName}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleExportSingleIcs(shift)}
+                              aria-label={`Download ICS for ${shift.shiftLabel}`}
+                              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-slate-700 bg-[#0e1223] text-slate-300 hover:text-white cursor-pointer"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         ) : (
                           <Link
                             href={`/swaps?shiftId=${encodeURIComponent(shift.id)}`}
-                            className="min-h-[44px] inline-flex items-center rounded-lg bg-red-500/20 px-3 text-xs font-semibold text-red-200"
+                            className="min-h-[44px] inline-flex items-center whitespace-nowrap flex-shrink-0 rounded-lg bg-red-500/20 px-3 text-xs font-semibold text-red-200"
                           >
                             Assign Replacement
                           </Link>

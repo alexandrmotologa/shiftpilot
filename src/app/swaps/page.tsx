@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Download,
   PhoneForwarded,
+  RotateCcw,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -32,7 +33,7 @@ const QUICK_SCENARIOS = [
     text: "Maria Popa requests a swap for Friday night shift 00:00-08:00 due to family commitment",
   },
   {
-    label: "RO Delay: Ioana Evening",
+    label: "RO Delay: Ioana Morning",
     text: "Ioana nu poate ajunge miercuri pe tura de dimineata, intarziere transport",
   },
 ];
@@ -47,6 +48,7 @@ function SwapsWorkspaceContent() {
     assignReplacement,
     splitShift,
     escalateShift,
+    restoreShiftCoverage,
   } = useShiftStore();
 
   const defaultShiftId = useMemo(() => {
@@ -122,7 +124,7 @@ function SwapsWorkspaceContent() {
           operators: state.operators,
           shifts: state.shifts,
           weekStartIso: state.weekStartIso,
-          referenceDateIso: state.weekStartIso,
+          referenceDateIso: new Date().toISOString(),
         }),
       });
 
@@ -242,6 +244,29 @@ function SwapsWorkspaceContent() {
     }
   };
 
+  const handleRestoreCoverage = async () => {
+    if (!targetShift) return;
+    setMutating(true);
+    setFeedback(null);
+    try {
+      await restoreShiftCoverage({
+        shiftId: targetShift.id,
+        managerName: "Operations Manager",
+      });
+      setFeedback({
+        type: "ok",
+        text: `Restored original operator assignment on ${targetShift.shiftLabel}.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Unable to restore original coverage.",
+      });
+    } finally {
+      setMutating(false);
+    }
+  };
+
   const handleDownloadShiftIcs = () => {
     if (!targetShift) return;
     const ics = buildShiftIcs([targetShift], state.operators, `ShiftPilot - ${targetShift.shiftLabel}`);
@@ -346,6 +371,11 @@ function SwapsWorkspaceContent() {
                 </span>{" "}
                 | Reason: <span className="text-slate-200">{parsedResult.reason}</span>
               </p>
+              {parsedResult.fallbackReason && (
+                <p className="text-amber-300 pt-1">
+                  {parsedResult.fallbackReason}
+                </p>
+              )}
             </div>
           )}
 
@@ -455,6 +485,17 @@ function SwapsWorkspaceContent() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 flex-shrink-0">
+                    {targetShift.status !== "covered" && targetShift.previousOperatorId && (
+                      <button
+                        type="button"
+                        disabled={mutating}
+                        onClick={handleRestoreCoverage}
+                        className="min-h-[40px] inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 cursor-pointer disabled:opacity-50"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Restore Original
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={handleDownloadShiftIcs}

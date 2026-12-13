@@ -393,3 +393,64 @@ export function applyRecordOutboxMessage(
     outbox: [message, ...state.outbox].slice(0, 40),
   };
 }
+
+export function applyRestoreShiftCoverage(
+  state: ShiftAppState,
+  input: {
+    shiftId: string;
+    managerName: string;
+  }
+): ShiftAppState {
+  const target = state.shifts.find((s) => s.id === input.shiftId);
+  if (!target) {
+    throw new Error("Target shift was not found.");
+  }
+  if (!target.previousOperatorId) {
+    throw new Error("No previous operator is recorded for this shift.");
+  }
+  const previousOp = state.operators.find((op) => op.id === target.previousOperatorId);
+  if (!previousOp) {
+    throw new Error("Previous operator no longer exists in the roster.");
+  }
+
+  // Temporarily clear previousOperatorId when evaluating compliance for restoration
+  const candidateEvaluation = evaluateOperatorForShift(
+    previousOp,
+    { ...target, previousOperatorId: null, assignedOperatorId: null },
+    state.shifts,
+    state.policy
+  );
+  if (!candidateEvaluation.eligible) {
+    const reasons = candidateEvaluation.rejectionReasons.map((r) => r.message).join(" ");
+    throw new Error(`Cannot restore previous operator: ${reasons}`);
+  }
+
+  const nowIso = new Date().toISOString();
+  const updatedShifts = state.shifts.map((shift) =>
+    shift.id === target.id
+      ? {
+          ...shift,
+          assignedOperatorId: previousOp.id,
+          previousOperatorId: null,
+          status: "covered" as const,
+          calloutReason: null,
+          calloutIntent: null,
+          overtimeCostDeltaEur: candidateEvaluation.overtimeCostDeltaEur,
+        }
+      : shift
+  );
+
+  const auditEvent: AuditEvent = {
+    id: makeId("aud"),
+    createdAt: nowIso,
+    actor: input.managerName,
+    action: "shift_restored",
+    summary: `Restored ${previousOp.fullName} to ${target.shiftLabel} (${target.team}).`,
+  };
+
+  return {
+    ...state,
+    shifts: updatedShifts,
+    auditLog: [auditEvent, ...state.auditLog].slice(0, 60),
+  };
+}

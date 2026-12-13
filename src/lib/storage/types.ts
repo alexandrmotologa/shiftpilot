@@ -48,32 +48,40 @@ export const OperatorSchema = z.object({
 
 export type Operator = z.infer<typeof OperatorSchema>;
 
-export const ShiftSlotSchema = z.object({
-  id: z.string().min(1).max(80),
-  team: z.enum(TEAM_NAMES),
-  shiftLabel: z.string().min(2).max(120),
-  shiftType: z.enum(SHIFT_TYPES),
-  startIso: z.string().datetime(),
-  endIso: z.string().datetime(),
-  durationHours: z.number().min(0.5).max(24),
-  requiredCertifications: z.array(z.enum(CERTIFICATIONS)).min(1),
-  assignedOperatorId: z.string().min(1).max(64).nullable(),
-  previousOperatorId: z.string().min(1).max(64).nullable(),
-  status: z.enum(SHIFT_STATUSES),
-  calloutReason: z.string().max(400).nullable(),
-  calloutIntent: z.enum(CALLOUT_INTENTS).nullable(),
-  overtimeCostDeltaEur: z.number().min(0).max(50000),
-});
+export const ShiftSlotSchema = z
+  .object({
+    id: z.string().min(1).max(80),
+    team: z.enum(TEAM_NAMES),
+    shiftLabel: z.string().min(2).max(120),
+    shiftType: z.enum(SHIFT_TYPES),
+    startIso: z.string().datetime(),
+    endIso: z.string().datetime(),
+    durationHours: z.number().min(0.5).max(24),
+    requiredCertifications: z.array(z.enum(CERTIFICATIONS)).min(1),
+    assignedOperatorId: z.string().min(1).max(64).nullable(),
+    previousOperatorId: z.string().min(1).max(64).nullable(),
+    status: z.enum(SHIFT_STATUSES),
+    calloutReason: z.string().max(400).nullable(),
+    calloutIntent: z.enum(CALLOUT_INTENTS).nullable(),
+    overtimeCostDeltaEur: z.number().min(0).max(50000),
+  })
+  .refine((slot) => Date.parse(slot.endIso) > Date.parse(slot.startIso), {
+    message: "Shift end time must be after shift start time.",
+  });
 
 export type ShiftSlot = z.infer<typeof ShiftSlotSchema>;
 
-export const LaborPolicySchema = z.object({
-  minRestHours: z.number().min(8).max(24),
-  standardWeeklyHours: z.number().min(20).max(48),
-  hardMaxWeeklyHours: z.number().min(36).max(72),
-  overtimeMultiplier: z.number().min(1).max(3),
-  allowSplitShifts: z.boolean(),
-});
+export const LaborPolicySchema = z
+  .object({
+    minRestHours: z.number().min(8).max(24),
+    standardWeeklyHours: z.number().min(20).max(48),
+    hardMaxWeeklyHours: z.number().min(36).max(72),
+    overtimeMultiplier: z.number().min(1).max(3),
+    allowSplitShifts: z.boolean(),
+  })
+  .refine((policy) => policy.hardMaxWeeklyHours >= policy.standardWeeklyHours, {
+    message: "Hard weekly hour cap cannot be lower than standard weekly hours.",
+  });
 
 export type LaborPolicy = z.infer<typeof LaborPolicySchema>;
 
@@ -170,6 +178,7 @@ export const ParsedCallOutSchema = z.object({
   confidence: z.number().min(0).max(1),
   detectedLanguage: z.enum(["ro", "en", "mixed"]),
   source: z.enum(["gemini", "openai", "anthropic", "deterministic"]),
+  fallbackReason: z.string().max(240).nullable().optional(),
 });
 
 export type ParsedCallOut = z.infer<typeof ParsedCallOutSchema>;
